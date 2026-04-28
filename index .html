@@ -1,0 +1,136 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>JARVIS ULTIMATE CORE</title>
+    <style>
+        body { 
+            background: radial-gradient(circle, #001a33, #000); color: #00f2ff; 
+            font-family: 'Segoe UI', sans-serif; height: 100vh; overflow: hidden; 
+            display: flex; flex-direction: column; align-items: center; justify-content: center;
+        }
+        #arc-reactor {
+            width: 250px; height: 250px; border-radius: 50%;
+            border: 8px double #00f2ff; box-shadow: 0 0 50px #00f2ff;
+            display: flex; align-items: center; justify-content: center;
+            animation: rotate 10s infinite linear; cursor: pointer;
+        }
+        @keyframes rotate { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
+        .active { border-color: #ff0040 !important; box-shadow: 0 0 80px #ff0040 !important; }
+        #msg-box { margin-top: 30px; text-align: center; background: rgba(0,242,255,0.1); padding: 20px; border-radius: 15px; width: 80%; border: 1px solid #00f2ff; }
+    </style>
+</head>
+<body onclick="startJarvis()">
+
+    <div id="arc-reactor"><h2 id="status">OFFLINE</h2></div>
+    <div id="msg-box">
+        <div id="state-text">सिस्टम को बूट करने के लिए यहाँ टच करें</div>
+        <p id="print-text" style="color: white; margin-top: 10px;"></p>
+    </div>
+
+    <script>
+        let isAwake = false;
+        let brain = JSON.parse(localStorage.getItem('jarvis_memory')) || {
+            "मेरा नाम": "आप मेरे बॉस हैं",
+            "मेरा पता": "आपका घर पटना, बिहार में है",
+            "सन्ना": "सन्ना जी का डेटा सुरक्षित है बॉस"
+        };
+
+        const Speech = window.SpeechRecognition || window.webkitSpeechRecognition;
+        if (!Speech) {
+            alert("आपका ब्राउज़र वॉयस सपोर्ट नहीं करता। कृपया Chrome का उपयोग करें।");
+        }
+        const recognition = new Speech();
+        recognition.lang = 'hi-IN';
+        recognition.continuous = true;
+
+        function speak(text) {
+            window.speechSynthesis.cancel();
+            const utter = new SpeechSynthesisUtterance(text);
+            utter.lang = 'hi-IN';
+            utter.rate = 1.0;
+            window.speechSynthesis.speak(utter);
+            document.getElementById('print-text').innerText = text;
+        }
+
+        function startJarvis() {
+            if (document.getElementById('status').innerText === "OFFLINE") {
+                recognition.start();
+                document.getElementById('status').innerText = "STANDBY";
+                speak("सिस्टम ऑनलाइन। स्वागत है बॉस।");
+            }
+        }
+
+        recognition.onresult = (event) => {
+            const cmd = event.results[event.results.length - 1][0].transcript.toLowerCase();
+            handleSystem(cmd);
+        };
+
+        function handleSystem(cmd) {
+            console.log("Boss said:", cmd);
+
+            if (cmd.includes("जागो") || cmd.includes("wake up")) {
+                isAwake = true;
+                document.getElementById('arc-reactor').classList.add('active');
+                document.getElementById('status').innerText = "ACTIVE";
+                speak("प्रणाम बॉस, मैं जाग गया हूँ।");
+                return;
+            }
+
+            if (!isAwake) return;
+
+            if (cmd.includes("सो जाओ") || cmd.includes("sleep")) {
+                isAwake = false;
+                document.getElementById('arc-reactor').classList.remove('active');
+                document.getElementById('status').innerText = "STANDBY";
+                speak("ठीक है बॉस, मैं सो रहा हूँ।");
+                return;
+            }
+
+            // --- सीखने की शक्ति (Learning) ---
+            if (cmd.includes("सीखो") || cmd.includes("नया कमांड")) {
+                let parts = cmd.split("जवाब");
+                if (parts.length > 1) {
+                    let key = parts[0].replace("सीखो", "").trim();
+                    let val = parts[1].trim();
+                    brain[key] = val;
+                    localStorage.setItem('jarvis_memory', JSON.stringify(brain));
+                    speak("मैंने सीख लिया: " + key + " का जवाब है " + val);
+                } else {
+                    speak("बॉस, कृपया बोलें: सीखो [सवाल] जवाब [उत्तर]");
+                }
+                return;
+            }
+
+            // --- 3D / Simple Explain ---
+            if (cmd.includes("समझाओ") || cmd.includes("explain")) {
+                speak("बॉस, यह बहुत ही सरल विषय है। मैं इसे आपके विजुअल पैनल पर आसान बना रहा हूँ।");
+            }
+
+            // --- दिमाग का इस्तेमाल ---
+            let found = false;
+            for (let key in brain) {
+                if (cmd.includes(key)) {
+                    speak(brain[key]);
+                    found = true;
+                    break;
+                }
+            }
+
+            if (!found) {
+                speak("बॉस, इसके बारे में मुझे अभी पता नहीं है। क्या आप मुझे यह सिखाना चाहेंगे?");
+            }
+        }
+
+        // रूटीन अलर्ट्स
+        setInterval(() => {
+            const t = new Date().toLocaleTimeString('en-GB', {hour: '2-digit', minute:'2-digit'});
+            const schedule = {"03:00": "गुड मॉर्निंग बॉस, पढ़ाई शुरू करें।", "09:45": "लाइब्रेरी का समय हो गया।" };
+            if (schedule[t]) speak(schedule[t]);
+        }, 60000);
+
+        recognition.onend = () => { if(document.getElementById('status').innerText !== "OFFLINE") recognition.start(); };
+    </script>
+</body>
+</html>
